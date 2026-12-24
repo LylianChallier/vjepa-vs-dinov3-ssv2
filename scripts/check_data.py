@@ -8,17 +8,20 @@ Code de sortie 1 si un problème est trouvé.
 
 import argparse
 import csv
-import json
 import sys
 from collections.abc import Iterator
-from typing import Any
 
 import numpy as np
-import yaml
 
 from src.encoders import ENCODERS, NUM_FRAMES
-from src.paths import Split, feature_path, split_csv, splits_dir
-from src.runs import REPO_DIR
+from src.groups import (
+    CLASS_GROUPS,
+    GroupError,
+    load_groups,
+    normalize_template,
+    read_labels,
+)
+from src.paths import Split, feature_path, split_csv
 
 EXPECTED_ROWS = {"train": 168_913, "val": 24_777, "grid_train": 1_740, "grid_val": 870}
 EXPECTED_DIM = {"vitb": 768, "vitl": 1024}
@@ -27,22 +30,12 @@ GRID_SHAPE = (16, 16)
 SAMPLE_ROWS = 256
 GRID_SAMPLE_ROWS = 16  # une ligne de grille pèse jusqu'à 6 Mo
 MIN_COSINE = 0.999
-CLASS_GROUPS = REPO_DIR / "configs" / "class_groups.yaml"
-
-
-def normalize_template(template: str) -> str:
-    return template.replace("[", "").replace("]", "")
 
 
 def read_split_csv(split: Split) -> dict[str, list[str]]:
     with split_csv(split).open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     return {key: [row[key] for row in rows] for key in rows[0]} if rows else {}
-
-
-def read_labels() -> dict[int, str]:
-    text = (splits_dir() / "labels.json").read_text(encoding="utf-8")
-    return {int(k): normalize_template(v) for k, v in json.loads(text).items()}
 
 
 def _ints(values: list[str]) -> np.ndarray:
@@ -146,20 +139,11 @@ def check_grid_alignment(split: Split) -> Iterator[str]:
 
 
 def check_class_groups() -> Iterator[str]:
-    """Tous les templates cités dans class_groups.yaml existent dans labels.json."""
-
-    def strings(node: Any) -> Iterator[str]:
-        if isinstance(node, str):
-            yield node
-        elif isinstance(node, dict | list):
-            for child in node.values() if isinstance(node, dict) else node:
-                yield from strings(child)
-
-    known = set(read_labels().values())
-    groups = yaml.safe_load(CLASS_GROUPS.read_text(encoding="utf-8"))
-    for template in strings(groups):
-        if normalize_template(template) not in known:
-            yield f"template inconnu : {template!r}"
+    """class_groups.yaml est cohérent et tous ses templates existent dans labels.json."""
+    try:
+        load_groups(read_labels())
+    except GroupError as error:
+        yield str(error)
 
 
 def _guarded(check: Iterator[str]) -> Iterator[str]:

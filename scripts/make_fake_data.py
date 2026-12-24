@@ -5,18 +5,21 @@
 
 Les classes 2p et 2p + 1 forment la paire p : même apparence, direction opposée dans le temps.
 Une tête qui ignore l'ordre ne peut donc pas les séparer à partir des features par image.
+Si configs/class_groups.yaml existe, ces paires sont ses partenaires temporelles.
 """
 
 import argparse
 import csv
 import json
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
 from src.config import Variant
 from src.encoders import ENCODERS, NUM_FRAMES, TUBELET
+from src.groups import CLASS_GROUPS, GroupTemplates, read_group_templates
 from src.paths import GRIDS, POOLED
 
 GRID_SIDE = 16
@@ -62,6 +65,23 @@ def _templates(cfg: FakeConfig) -> list[str]:
         f"Fausse classe {c} [something]" for c in range(len(paired), cfg.num_classes)
     ]
     return paired + others
+
+
+def _use_groups(
+    cfg: FakeConfig, groups: Mapping[str, GroupTemplates]
+) -> tuple[FakeConfig, list[str]]:
+    """Place les partenaires temporelles aux indices 2p et 2p + 1, puis les autres classes."""
+    pairs = [pair for group in groups.values() for pair in group.reverse_pairs]
+    unpaired = [
+        t for group in groups.values() if not group.pairs for t in group.classes
+    ]
+    cited = [t for pair in pairs for t in pair] + unpaired
+    if len(cited) > cfg.num_classes:
+        raise ValueError(
+            f"{len(cited)} classes citées pour num_classes={cfg.num_classes}"
+        )
+    others = [f"Fausse classe {c}" for c in range(len(cited), cfg.num_classes)]
+    return replace(cfg, num_pairs=len(pairs)), cited + others
 
 
 def _directions(cfg: FakeConfig) -> np.ndarray:
@@ -204,15 +224,19 @@ def _pick_grid_rows(
     return rows[np.lexsort((clips.video_id[rows], clips.label[rows]))]
 
 
-def make_fake_data(out: Path, cfg: FakeConfig) -> None:
+def make_fake_data(
+    out: Path, cfg: FakeConfig, groups: Mapping[str, GroupTemplates] | None = None
+) -> None:
     """Écrit l'arbre complet (ViT-B). Refuse un dossier non vide, pour ne rien écraser."""
+    templates = _templates(cfg)
+    if groups:
+        cfg, templates = _use_groups(cfg, groups)
     if 2 * cfg.num_pairs > cfg.num_classes:
         raise ValueError("num_pairs demande 2 classes par paire")
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(f"{out} n'est pas vide")
     splits = out / "splits"
     splits.mkdir(parents=True)
-    templates = _templates(cfg)
     labels = {str(i): template for i, template in enumerate(templates)}
     (splits / "labels.json").write_text(json.dumps(labels, indent=1), encoding="utf-8")
 
@@ -256,7 +280,10 @@ def main() -> None:
     parser.add_argument("--dim", type=int, default=FakeConfig.dim)
     parser.add_argument("--seed", type=int, default=FakeConfig.seed)
     args = parser.parse_args()
-    make_fake_data(args.out, FakeConfig(dim=args.dim, seed=args.seed))
+    groups = read_group_templates() if CLASS_GROUPS.exists() else None
+    if groups is None:
+        print(f"{CLASS_GROUPS.name} absent : classes génériques")
+    make_fake_data(args.out, FakeConfig(dim=args.dim, seed=args.seed), groups)
     print(f"Écrit. export RECVIS_DATA={args.out.resolve()}")
 
 
