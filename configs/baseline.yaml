@@ -1,0 +1,24 @@
+# Baseline linéaire : moyenne temporelle + couche linéaire, même protocole pour tous les encodeurs.
+# L'encodeur, la tête et la taille se surchargent avec --set (ex. --set encoder=vjepa).
+name: baseline
+task: classification # classification | order
+encoder: dinov3 # dinov3 | dinov3_cls | vjepa_img | vjepa
+size: vitb # vitb | vitl
+head:
+  name: mean
+fit: inner # inner : split interne du train ; full : tout le train, évaluation sur la val
+train_variant: orig
+eval_variants: [orig, reverse, shuffle, stride]
+seed: 0
+inner_split:
+  fraction: 0.1
+  seed: 0
+optim:
+  epochs: 30
+  batch_size: 1024
+  lr: 1.0e-3 # remplacé par le choix du sweep
+  weight_decay: 1.0e-3
+sweep:
+  lr: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2]
+  weight_decay: [1.0e-3, 1.0e-1]
+final_seeds: [0, 1, 2]
