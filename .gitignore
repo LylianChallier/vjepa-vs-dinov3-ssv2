@@ -1,4 +1,13 @@
 .env
 .venv/
-uv.lock
 .ruff_cache/
+plan.md
+__pycache__/
+
+# Données, checkpoints et sorties volumineuses
+*.npy
+*.npz
+*.pt
+cache/
+logs/
+results/debug-*
