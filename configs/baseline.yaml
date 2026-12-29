@@ -19,6 +19,6 @@ optim:
   lr: 1.0e-3 # remplacé par le choix du sweep
   weight_decay: 1.0e-3
 sweep:
-  lr: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2]
-  weight_decay: [1.0e-3, 1.0e-2, 1.0e-1]
+  lr: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2, 3.0e-2, 1.0e-1]
+  weight_decay: [1.0e-3, 1.0e-2, 1.0e-1, 1.0]
 final_seeds: [0, 1, 2]

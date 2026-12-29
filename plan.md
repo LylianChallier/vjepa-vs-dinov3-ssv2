@@ -135,7 +135,7 @@ def predict(head: nn.Module, fs: FeatureSet, rows: Tensor, variant: Variant,
 |---|---|---|
 | Normalisation | Standardizer ajusté sur `orig`, lignes d'entraînement uniquement | Les deux encodeurs n'ont pas la même échelle |
 | Optimiseur | AdamW, cosine jusqu'à 0, 30 epochs, batch 1024 | Identique pour tous |
-| Recherche | LR {1e-4, 3e-4, 1e-3, 3e-3, 1e-2} x WD {1e-3, 1e-2, 1e-1} | Même grille pour chaque couple encodeur-tête |
+| Recherche | LR {1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1} x WD {1e-3, 1e-2, 1e-1, 1} | Même grille pour chaque couple encodeur-tête |
 | Split interne | 10 % du train, stratifié par classe, seed 0, fixe | Sélection sans toucher à la val |
 | Sélection | Top-1 interne à la dernière epoch, sans early stopping | Un seul critère |
 | Runs finaux | Entraînement sur tout le train, seeds {0, 1, 2}, évaluation sur la val | Moyenne et écart-type |

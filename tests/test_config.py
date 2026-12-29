@@ -10,7 +10,7 @@ BASELINE = Path(__file__).parent.parent / "configs" / "baseline.yaml"
 def test_baseline_loads() -> None:
     cfg = load_config(BASELINE)
     assert cfg.optim.lr == 1e-3
-    assert cfg.sweep.lr == (1e-4, 3e-4, 1e-3, 3e-3, 1e-2)
+    assert cfg.sweep.lr == (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1)
     assert cfg.eval_variants == ("orig", "reverse", "shuffle", "stride")
 
 
