@@ -20,7 +20,7 @@ import numpy as np
 from src.config import Variant
 from src.encoders import ENCODERS, NUM_FRAMES, TUBELET
 from src.groups import CLASS_GROUPS, GroupTemplates, read_group_templates
-from src.paths import GRIDS, POOLED
+from src.paths import FAKE_MARKER, GRIDS, POOLED
 
 GRID_SIDE = 16
 # Signe du mouvement visible dans le contenu des tokens vidéo ; nul si l'ordre est mélangé.
@@ -237,6 +237,7 @@ def make_fake_data(
         raise FileExistsError(f"{out} n'est pas vide")
     splits = out / "splits"
     splits.mkdir(parents=True)
+    (out / FAKE_MARKER).touch()
     labels = {str(i): template for i, template in enumerate(templates)}
     (splits / "labels.json").write_text(json.dumps(labels, indent=1), encoding="utf-8")
 

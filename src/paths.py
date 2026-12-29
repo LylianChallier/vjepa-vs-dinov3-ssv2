@@ -9,6 +9,7 @@ Split = Literal["train", "val", "grid_train", "grid_val"]
 ENV_VAR = "RECVIS_DATA"
 POOLED = "ssv2_features_pooled"
 GRIDS = "ssv2_features_grids"
+FAKE_MARKER = "FAKE"  # fichier posé par scripts/make_fake_data.py à la racine
 
 
 def data_root() -> Path:
@@ -22,6 +23,11 @@ def data_root() -> Path:
     if not root.is_dir():
         raise FileNotFoundError(f"{ENV_VAR}={root} n'est pas un dossier")
     return root
+
+
+def is_fake_data() -> bool:
+    """Vrai si l'arbre est factice : ses résultats ne doivent pas se mêler aux vrais."""
+    return (data_root() / FAKE_MARKER).exists()
 
 
 def splits_dir() -> Path:
