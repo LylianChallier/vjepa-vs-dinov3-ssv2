@@ -1,0 +1,99 @@
+# Groupes de classes SSv2, d'après la proposition de projet (section Data).
+# FICHIER FIGÉ : ne pas modifier après le premier résultat sur la val.
+# Une classe est dans un seul groupe ; les classes non citées comptent dans le top-1 global.
+
+# G1, paires réversibles : inverser le clip donne l'autre classe.
+G1:
+  pairs:
+    - ["Opening [something]", "Closing [something]"]
+    - ["Covering [something] with [something]", "Uncovering [something]"]
+    - ["Putting [something] into [something]", "Taking [something] out of [something]"]
+    - ["Folding [something]", "Unfolding [something]"]
+    - ["Burying [something] in [something]", "Digging [something] out of [something]"]
+    - ["Moving [something] up", "Moving [something] down"]
+    - ["Moving [something] closer to [something]", "Moving [something] away from [something]"]
+    - ["Moving [something] and [something] closer to each other", "Moving [something] and [something] away from each other"]
+    - ["Moving [something] towards the camera", "Moving [something] away from the camera"]
+    - ["Approaching [something] with your camera", "Moving away from [something] with your camera"]
+    - ["Turning the camera upwards while filming [something]", "Turning the camera downwards while filming [something]"]
+
+# G2, paires gauche / droite : toutes les classes SSv2 qui nomment une direction horizontale.
+# reverse_partner : « pousser vers la droite » inversé ressemble à « tirer vers la gauche ».
+G2:
+  pairs:
+    - ["Pushing [something] from left to right", "Pushing [something] from right to left"]
+    - ["Pulling [something] from left to right", "Pulling [something] from right to left"]
+    - ["Turning the camera left while filming [something]", "Turning the camera right while filming [something]"]
+  reverse_partner:
+    - ["Pushing [something] from left to right", "Pulling [something] from right to left"]
+    - ["Pushing [something] from right to left", "Pulling [something] from left to right"]
+    - ["Turning the camera left while filming [something]", "Turning the camera right while filming [something]"]
+
+# G3, mouvement fin : faire semblant ou faire, et rotation qui s'arrête ou continue.
+# Les 22 classes « Pretending », puis leur version réelle si elle n'est pas déjà dans G1
+# (Opening, Closing, Putting into et Taking out of y sont).
+G3:
+  classes:
+    - "Pretending or failing to wipe [something] off of [something]"
+    - "Pretending or trying and failing to twist [something]"
+    - "Pretending to be tearing [something that is not tearable]"
+    - "Pretending to close [something] without actually closing it"
+    - "Pretending to open [something] without actually opening it"
+    - "Pretending to pick [something] up"
+    - "Pretending to poke [something]"
+    - "Pretending to pour [something] out of [something], but [something] is empty"
+    - "Pretending to put [something] behind [something]"
+    - "Pretending to put [something] into [something]"
+    - "Pretending to put [something] next to [something]"
+    - "Pretending to put [something] on a surface"
+    - "Pretending to put [something] onto [something]"
+    - "Pretending to put [something] underneath [something]"
+    - "Pretending to scoop [something] up with [something]"
+    - "Pretending to spread air onto [something]"
+    - "Pretending to sprinkle air onto [something]"
+    - "Pretending to squeeze [something]"
+    - "Pretending to take [something] from [somewhere]"
+    - "Pretending to take [something] out of [something]"
+    - "Pretending to throw [something]"
+    - "Pretending to turn [something] upside down"
+    # Versions réelles
+    - "Wiping [something] off of [something]"
+    - "Twisting [something]"
+    - "Tearing [something] into two pieces"
+    - "Tearing [something] just a little bit"
+    - "Picking [something] up"
+    - "Poking [something] so it slightly moves"
+    - "Poking [something] so lightly that it doesn't or almost doesn't move"
+    - "Pouring [something] out of [something]"
+    - "Putting [something] behind [something]"
+    - "Putting [something] next to [something]"
+    - "Putting [something] on a surface"
+    - "Putting [something] onto [something]"
+    - "Putting [something] underneath [something]"
+    - "Scooping [something] up with [something]"
+    - "Spreading [something] onto [something]"
+    - "Sprinkling [something] onto [something]"
+    - "Squeezing [something]"
+    - "Taking [something] from [somewhere]"
+    - "Throwing [something]"
+    - "Turning [something] upside down"
+    # Rotation
+    - "Spinning [something] so it continues spinning"
+    - "Spinning [something] that quickly stops spinning"
+
+# G4, apparence : une seule frame devrait suffire. Toutes les classes « Showing » et « Holding ».
+# À vérifier avec la sonde sur la frame centrale (tête `middle`), sur le split interne du train.
+G4:
+  classes:
+    - "Showing a photo of [something] to the camera"
+    - "Showing [something] behind [something]"
+    - "Showing [something] next to [something]"
+    - "Showing [something] on top of [something]"
+    - "Showing [something] to the camera"
+    - "Showing that [something] is empty"
+    - "Showing that [something] is inside [something]"
+    - "Holding [something]"
+    - "Holding [something] behind [something]"
+    - "Holding [something] in front of [something]"
+    - "Holding [something] next to [something]"
+    - "Holding [something] over [something]"
