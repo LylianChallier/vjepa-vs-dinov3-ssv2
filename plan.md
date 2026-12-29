@@ -15,7 +15,7 @@ Format détaillé des features : `data/README-pooled.md` (`data/README-grids.md`
 
 | Quand | Quoi |
 |---|---|
-| Avant de créer `configs/class_groups.yaml` | Validation de l'annexe A par Lylian et Fouad |
+| Avant le premier run évalué sur la val (`--final`) | Relecture de `configs/class_groups.yaml` par Fouad ; le fichier est ensuite figé |
 | Avant tout sweep ou run de plus de 15 min | Accord explicite, avec la durée donnée par `--estimate` |
 
 Déjà validés par Lylian le 24/12/2026 : l'ajout de `pyyaml` et le protocole de la section 5.
@@ -205,7 +205,7 @@ Les étapes 0 à 7 sont la base commune. Ensuite, 8, 9 et 10 sont indépendantes
 
 ### Étape 3 : groupes de classes
 - `groups.py` : relie les templates aux indices de `labels.json` après suppression des crochets. Erreur si un template est introuvable, si deux groupes se recoupent ou si `reverse_partner` n'est pas une involution.
-- Le code et ses tests se font tout de suite avec un YAML de test. Créer `configs/class_groups.yaml` **seulement après validation de l'annexe A** ; il est ensuite figé.
+- Le code et ses tests se font tout de suite avec un YAML de test. `configs/class_groups.yaml` suit la proposition de projet (annexe A).
 - Faire lire ce fichier à `make_fake_data` : ses templates remplacent les noms génériques, et les paires factices suivent `reverse_partner`. Remplacer le contrôle provisoire de `check_data.py` par celui de `groups.py`.
 - Commit : `feat: groupes de classes`
 
@@ -215,6 +215,7 @@ Toutes prennent `(x, times)`. Nombre de paramètres attendu pour 174 classes :
 | Tête | Description | Voit l'ordre | D = 768 | D = 1024 |
 |---|---|---|---|---|
 | `mean` | moyenne temporelle, linéaire | non | 133 806 | 178 350 |
+| `middle` | token central seul, linéaire (sonde de G4, encodeurs par image) | non | 133 806 | 178 350 |
 | `halves` | moyennes des deux moitiés concaténées, linéaire | oui | 267 438 | 356 526 |
 | `concat` | T tokens concaténés, linéaire | oui | 2 138 286 (T = 16), 1 069 230 (T = 8) | 2 850 990, 1 425 582 |
 | `conv1d` | projection d = 344, 2 Conv1d résiduelles (noyau 3), moyenne, linéaire | oui | 1 035 270 | 1 123 334 |
@@ -251,8 +252,11 @@ Toutes prennent `(x, times)`. Nombre de paramètres attendu pour 174 classes :
 
 ### Étape 7 : sweep et baseline
 ```bash
-uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dinov3_cls,vjepa_img,vjepa --heads mean --estimate
+uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dinov3_cls,vjepa_img,vjepa --heads mean,concat --estimate
 ```
+- La baseline de la proposition a deux sondes linéaires : `mean` (ignore l'ordre) et `concat` (le garde).
+- Vérifier G4 avec `middle` sur `dinov3` et `dinov3_cls`, **sur le split interne** : sweep, puis `src.train` avec `fit=inner` et le LR choisi pour avoir le top-1 par groupe.
+- La grille de WD n'a que 2 valeurs, donc le choix est toujours à un bord et n'est pas signalé.
 - `--estimate` mesure une epoch par couple encodeur-tête, affiche la durée totale prévue et s'arrête.
 - Sans option : recherche LR x WD sur le split interne, features chargées une seule fois par encodeur ; tous les scores et le choix sont écrits dans `results/`. Avec `--final` : 3 seeds à partir de ce choix.
 - **Accepté si** le sweep complet passe sur données factices.
@@ -261,7 +265,9 @@ uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dino
 
 ### Étape 8 : extension 1, têtes temporelles (Fouad)
 - Hypothèse testée : l'écart vient d'un pooling qui ignore l'ordre.
-- `configs/heads.yaml`, 7 têtes x {`dinov3`, `vjepa_img`, `vjepa`}, évaluées sur les 4 variantes.
+- Têtes de la proposition : MLP, convolution temporelle (`conv1d`), petit transformer (`attn_pos`), le même sans position (`attn_nopos`), sonde attentive. **Chacune en 3 tailles, de 0,1 M à 2 M de paramètres.** `gru` et `halves` sont des compléments.
+- À ajouter : les têtes MLP et sonde attentive, et la taille cachée dans `HeadConfig` et dans le `run_id`.
+- `configs/heads.yaml`, sur {`dinov3`, `vjepa_img`, `vjepa`}, évaluées sur les 4 variantes.
 - Comparer aussi `vjepa` avec chaque tête : si les deux modèles gagnent autant, l'écart ne vient pas du pooling.
 - Ablation : DINOv3 à T = 8 par moyenne des frames 2j et 2j+1, pour aligner T sur V-JEPA.
 - Commit : `feat: extension 1, têtes temporelles`
@@ -269,12 +275,12 @@ uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dino
 ### Étape 9 : extension 2, ordre des frames (Lylian)
 **a. Permutations.** Têtes de l'étape 4 entraînées sur `orig`, évaluées sur les 4 variantes (réutiliser les runs de l'étape 8 s'ils existent) ; puis entraînées et évaluées sur la même variante. Les deux protocoles sont à séparer dans les tableaux : le premier mesure la dépendance de la tête à l'ordre, le second l'information qui reste.
 
-**b. Classifieur d'ordre.** `task: order`, 2 classes, `orig` contre `reverse`, puis `orig` contre `shuffle`. Têtes `mean`, `halves`, `concat`, `attn_pos`.
-- Les deux versions d'un clip vont dans le même batch, donc toujours du même côté du split.
-- `orig` contre `shuffle` est facile, car la continuité entre frames suffit. Le résultat informatif est `orig` contre `reverse`.
-- Donner l'accuracy globale et par groupe G1 à G4.
-- **Accepté si**, sur données factices, `mean` donne exactement 0,5 pour `dinov3` (les deux versions ont la même moyenne, donc une seule des deux est correcte), et si `halves` et `attn_pos` dépassent 0,95. Pour `vjepa`, `mean` dépasse 0,85.
-- Sur les vraies données, un `mean` par image différent de 0,5 signale un bug, à l'arrondi numérique près.
+**b. Classifieur d'ordre.** `task: order`, 3 classes comme dans la proposition : `orig`, `reverse`, `shuffle`. Têtes `mean`, `halves`, `concat`, `attn_pos`.
+- Les trois versions d'un clip vont dans le même batch, donc toujours du même côté du split.
+- Reconnaître `shuffle` est facile, car la continuité entre frames suffit. Donner la matrice de confusion et l'accuracy restreinte à `orig` / `reverse`, qui est le résultat informatif.
+- Donner l'accuracy globale, par groupe et par classe, à mettre en regard de la chute sous inversion : la proposition prédit qu'elles se suivent, contrairement à l'accuracy d'action.
+- **Accepté si**, sur données factices, `mean` donne exactement 1/3 pour `dinov3` (les trois versions ont la même moyenne, donc une seule des trois est correcte), 0,5 en restreignant à `orig` / `reverse`, et si, avec cette restriction, `halves` et `attn_pos` dépassent 0,95. Pour `vjepa`, `mean` dépasse 0,85.
+- Sur les vraies données, un `mean` par image différent de 1/3 signale un bug, à l'arrondi numérique près.
 - Commit : `feat: extension 2, classifieur d'ordre`
 
 ### Étape 10 : position spatiale, grilles 2x2
@@ -294,75 +300,28 @@ uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dino
 3. Têtes : score, paramètres, et part de l'écart comblée = (DINOv3 avec tête − DINOv3 `mean`) / (V-JEPA `mean` − DINOv3 `mean`).
 4. Classifieur d'ordre, global et par groupe.
 5. Grilles : plan factoriel avec intervalles à 95 %.
+6. Recouvrement de G1 à G4 avec les classes temporelles de Sevilla-Lara et al. (WACV 2021). La liste est à prendre dans l'article, pas de mémoire.
 
 Commit : `feat: tableaux et figures`
 
 ViT-L : relancer les étapes 7 à 9 avec `--set size=vitl`, sans changer le code. À faire seulement si le temps et les crédits le permettent.
 
-## Annexe A : proposition pour `configs/class_groups.yaml`
+## Annexe A : groupes de classes
 
-**À valider par Lylian et Fouad avant tout résultat sur la val.** Les libellés viennent de la liste officielle des 174 classes ; le choix des groupes est une proposition.
+La liste est dans `configs/class_groups.yaml`. La proposition donne les définitions et des exemples ; les classes suivent ces règles :
 
-```yaml
-G1:
-  pairs:
-    - ["Opening [something]", "Closing [something]"]
-    - ["Moving [something] up", "Moving [something] down"]
-    - ["Moving [something] closer to [something]", "Moving [something] away from [something]"]
-    - ["Moving [something] and [something] closer to each other", "Moving [something] and [something] away from each other"]
-    - ["Moving [something] towards the camera", "Moving [something] away from the camera"]
-    - ["Approaching [something] with your camera", "Moving away from [something] with your camera"]
-    - ["Turning the camera upwards while filming [something]", "Turning the camera downwards while filming [something]"]
-    - ["Folding [something]", "Unfolding [something]"]
-    - ["Covering [something] with [something]", "Uncovering [something]"]
-    - ["Putting [something] into [something]", "Taking [something] out of [something]"]
-    - ["Burying [something] in [something]", "Digging [something] out of [something]"]
-G2:
-  pairs:
-    - ["Pushing [something] from left to right", "Pushing [something] from right to left"]
-    - ["Pulling [something] from left to right", "Pulling [something] from right to left"]
-    - ["Turning the camera left while filming [something]", "Turning the camera right while filming [something]"]
-  reverse_partner:
-    - ["Pushing [something] from left to right", "Pulling [something] from right to left"]
-    - ["Pushing [something] from right to left", "Pulling [something] from left to right"]
-    - ["Turning the camera left while filming [something]", "Turning the camera right while filming [something]"]
-G3:
-  classes:
-    - "Poking [something] so lightly that it doesn't or almost doesn't move"
-    - "Poking [something] so it slightly moves"
-    - "Pretending to poke [something]"
-    - "Pushing [something] so that it slightly moves"
-    - "Touching (without moving) [part] of [something]"
-    - "Squeezing [something]"
-    - "Pretending to squeeze [something]"
-    - "Twisting [something]"
-    - "Pretending or trying and failing to twist [something]"
-    - "Bending [something] so that it deforms"
-    - "Trying to bend [something unbendable] so nothing happens"
-    - "Tearing [something] just a little bit"
-    - "Spinning [something] so it continues spinning"
-    - "Spinning [something] that quickly stops spinning"
-G4:
-  classes:
-    - "Holding [something]"
-    - "Holding [something] behind [something]"
-    - "Holding [something] in front of [something]"
-    - "Holding [something] next to [something]"
-    - "Holding [something] over [something]"
-    - "Showing a photo of [something] to the camera"
-    - "Showing [something] behind [something]"
-    - "Showing [something] next to [something]"
-    - "Showing [something] on top of [something]"
-    - "Showing [something] to the camera"
-    - "Showing that [something] is empty"
-    - "Showing that [something] is inside [something]"
-```
+| Groupe | Définition de la proposition | Règle appliquée | Classes |
+|---|---|---|---|
+| G1 | Inverser le clip donne l'autre classe | 11 paires, dont les 3 citées | 22 |
+| G2 | Paires gauche / droite | Toutes les classes qui nomment une direction horizontale | 6 |
+| G3 | Faire semblant ou faire ; rotation qui s'arrête ou continue | Les 22 « Pretending », leur version réelle si elle n'est pas dans G1, les 2 « Spinning » | 44 |
+| G4 | Une frame suffit | Toutes les « Showing » et « Holding » | 12 |
 
-Les 120 autres classes comptent seulement dans le top-1 global.
+Les 90 autres classes comptent seulement dans le top-1 global.
 
 ## Annexe B : données factices
 
-Même arborescence, mêmes noms de fichiers et mêmes CSV que la VM, en float16, D réduit (32 par défaut). `labels.json` contient des noms génériques tant que `configs/class_groups.yaml` n'existe pas (voir étape 3). Les tests utilisent une version plus petite (24 classes, dont 8 paires) écrite dans `tmp_path`.
+Même arborescence, mêmes noms de fichiers et mêmes CSV que la VM, en float16, D réduit (32 par défaut). `labels.json` contient les templates de `configs/class_groups.yaml`, complétés jusqu'à 174 par des noms génériques. Un fichier `FAKE` à la racine force les runs dans `results/debug-*`. Les tests utilisent une version plus petite (24 classes, dont 8 paires) écrite dans `tmp_path`.
 
 Pour un clip de classe c, avec `ramp[t] = (t - 7.5) / 7.5` et `s = +1` ou `-1` selon le membre de la paire (0 hors paire) :
 
