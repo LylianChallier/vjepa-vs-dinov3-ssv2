@@ -135,7 +135,7 @@ def predict(head: nn.Module, fs: FeatureSet, rows: Tensor, variant: Variant,
 |---|---|---|
 | Normalisation | Standardizer ajusté sur `orig`, lignes d'entraînement uniquement | Les deux encodeurs n'ont pas la même échelle |
 | Optimiseur | AdamW, cosine jusqu'à 0, 30 epochs, batch 1024 | Identique pour tous |
-| Recherche | LR {1e-4, 3e-4, 1e-3, 3e-3, 1e-2} x WD {1e-3, 1e-1} | Même grille pour chaque couple encodeur-tête |
+| Recherche | LR {1e-4, 3e-4, 1e-3, 3e-3, 1e-2} x WD {1e-3, 1e-2, 1e-1} | Même grille pour chaque couple encodeur-tête |
 | Split interne | 10 % du train, stratifié par classe, seed 0, fixe | Sélection sans toucher à la val |
 | Sélection | Top-1 interne à la dernière epoch, sans early stopping | Un seul critère |
 | Runs finaux | Entraînement sur tout le train, seeds {0, 1, 2}, évaluation sur la val | Moyenne et écart-type |
@@ -256,7 +256,6 @@ uv run python -m src.sweep --config configs/baseline.yaml --encoders dinov3,dino
 ```
 - La baseline de la proposition a deux sondes linéaires : `mean` (ignore l'ordre) et `concat` (le garde).
 - Vérifier G4 avec `middle` sur `dinov3` et `dinov3_cls`, **sur le split interne** : sweep, puis `src.train` avec `fit=inner` et le LR choisi pour avoir le top-1 par groupe.
-- La grille de WD n'a que 2 valeurs, donc le choix est toujours à un bord et n'est pas signalé.
 - `--estimate` mesure une epoch par couple encodeur-tête, affiche la durée totale prévue et s'arrête.
 - Sans option : recherche LR x WD sur le split interne, features chargées une seule fois par encodeur ; tous les scores et le choix sont écrits dans `results/`. Avec `--final` : 3 seeds à partir de ce choix.
 - **Accepté si** le sweep complet passe sur données factices.
