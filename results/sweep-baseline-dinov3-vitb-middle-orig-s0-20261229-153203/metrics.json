@@ -1,0 +1,101 @@
+{
+  "run_id": "sweep-baseline-dinov3-vitb-middle-orig-s0-20261229-153203",
+  "kind": "sweep",
+  "encoder": "dinov3",
+  "size": "vitb",
+  "head": "middle",
+  "train_variant": "orig",
+  "n_params": 133806,
+  "n_train": 152023,
+  "seed": 0,
+  "eval": {
+    "split": "inner_val",
+    "n": 16890
+  },
+  "scores": [
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.001,
+      "top1": 0.26684428656009473
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.01,
+      "top1": 0.26678507992895206
+    },
+    {
+      "lr": 0.0001,
+      "weight_decay": 0.1,
+      "top1": 0.26696269982238013
+    },
+    {
+      "lr": 0.0003,
+      "weight_decay": 0.001,
+      "top1": 0.30136175251628183
+    },
+    {
+      "lr": 0.0003,
+      "weight_decay": 0.01,
+      "top1": 0.30106571936056836
+    },
+    {
+      "lr": 0.0003,
+      "weight_decay": 0.1,
+      "top1": 0.30088809946714035
+    },
+    {
+      "lr": 0.001,
+      "weight_decay": 0.001,
+      "top1": 0.3172291296625222
+    },
+    {
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "top1": 0.3172291296625222
+    },
+    {
+      "lr": 0.001,
+      "weight_decay": 0.1,
+      "top1": 0.315748963883955
+    },
+    {
+      "lr": 0.003,
+      "weight_decay": 0.001,
+      "top1": 0.3185316755476613
+    },
+    {
+      "lr": 0.003,
+      "weight_decay": 0.01,
+      "top1": 0.3182948490230906
+    },
+    {
+      "lr": 0.003,
+      "weight_decay": 0.1,
+      "top1": 0.32095914742451154
+    },
+    {
+      "lr": 0.01,
+      "weight_decay": 0.001,
+      "top1": 0.31237418590882177
+    },
+    {
+      "lr": 0.01,
+      "weight_decay": 0.01,
+      "top1": 0.31349911190053287
+    },
+    {
+      "lr": 0.01,
+      "weight_decay": 0.1,
+      "top1": 0.3201302545885139
+    }
+  ],
+  "best": {
+    "lr": 0.003,
+    "weight_decay": 0.1,
+    "top1": 0.32095914742451154
+  },
+  "at_edge": [
+    "weight_decay"
+  ],
+  "seconds": 126.92
+}
