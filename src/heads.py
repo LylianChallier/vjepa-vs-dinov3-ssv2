@@ -27,6 +27,20 @@ class MeanHead(nn.Module):
         return self.out(x.mean(1))
 
 
+class MiddleHead(nn.Module):
+    """Couche linéaire sur le token central seul : ce qu'une seule frame permet de prédire.
+
+    N'isole une frame que pour les encodeurs par image : chaque token de `vjepa` a vu le clip.
+    """
+
+    def __init__(self, dim: int, tokens: int, num_classes: int) -> None:
+        super().__init__()
+        self.out = nn.Linear(dim, num_classes)
+
+    def forward(self, x: Tensor, times: Tensor) -> Tensor:
+        return self.out(x[:, x.shape[1] // 2])
+
+
 class HalvesHead(nn.Module):
     """Moyennes de la première et de la seconde moitié : linéaire, sensible à l'ordre."""
 
@@ -140,6 +154,7 @@ class AttentionHead(nn.Module):
 
 HEADS: dict[str, tuple[type[nn.Module], dict[str, Any]]] = {
     "mean": (MeanHead, {}),
+    "middle": (MiddleHead, {}),
     "halves": (HalvesHead, {}),
     "concat": (ConcatHead, {}),
     "conv1d": (Conv1dHead, {}),

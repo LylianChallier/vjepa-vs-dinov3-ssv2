@@ -17,6 +17,7 @@ TIMES = ENCODERS["dinov3"].times("orig")
 # (tête, T) -> paramètres pour D = 768 et D = 1024, 174 classes : tableau de plan.md, étape 4.
 EXPECTED_PARAMS = {
     ("mean", 16): (133_806, 178_350),
+    ("middle", 16): (133_806, 178_350),
     ("halves", 16): (267_438, 356_526),
     ("concat", 16): (2_138_286, 2_850_990),
     ("concat", 8): (1_069_230, 1_425_582),
@@ -81,6 +82,14 @@ def test_gradients_reach_every_parameter(name: str) -> None:
     head = _head(name).train()
     head(torch.randn(4, 16, DIM), TIMES).square().sum().backward()
     assert all(p.grad is not None and p.grad.abs().sum() > 0 for p in head.parameters())
+
+
+@torch.no_grad()
+def test_middle_head_sees_a_single_frame() -> None:
+    x = torch.randn(3, 16, DIM)
+    head, other = _head("middle"), torch.randn(3, 16, DIM)
+    other[:, 8] = x[:, 8]
+    assert torch.equal(head(x, TIMES), head(other, TIMES))
 
 
 def test_encoding_depends_on_time_not_index() -> None:
