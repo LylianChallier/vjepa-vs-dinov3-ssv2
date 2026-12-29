@@ -1,7 +1,6 @@
 .env
 .venv/
 .ruff_cache/
-plan.md
 __pycache__/
 
 # Données, checkpoints et sorties volumineuses
@@ -11,3 +10,4 @@ __pycache__/
 cache/
 logs/
 results/debug-*
+*.pdf
