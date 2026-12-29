@@ -80,3 +80,9 @@ def test_nan_metrics_are_refused(repo: Path, tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         finish_run(run_dir, {"top1": float("nan")})
     assert not (run_dir / "metrics.json").exists()
+
+
+def test_head_size_is_in_the_run_name(repo: Path, tmp_path: Path) -> None:
+    cfg = load_config(BASELINE, ["head.name=mlp", "head.size=small"])
+    run_dir = start_run(cfg, results_dir=tmp_path / "r", repo=repo, now=NOW)
+    assert run_dir.name == "baseline-dinov3-vitb-mlp_small-orig-s0-20260102-030405"

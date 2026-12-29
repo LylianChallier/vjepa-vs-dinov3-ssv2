@@ -10,6 +10,7 @@ import yaml
 Task = Literal["classification", "order"]
 EncoderName = Literal["dinov3", "dinov3_cls", "vjepa_img", "vjepa"]
 Size = Literal["vitb", "vitl"]
+HeadSize = Literal["default", "small", "medium", "large"]
 Fit = Literal["inner", "full"]
 Variant = Literal["orig", "reverse", "shuffle", "stride"]
 
@@ -21,6 +22,7 @@ class ConfigError(ValueError):
 @dataclass(frozen=True)
 class HeadConfig:
     name: str
+    size: HeadSize
 
 
 @dataclass(frozen=True)

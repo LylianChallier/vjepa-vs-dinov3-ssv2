@@ -45,11 +45,14 @@ def git_hash(repo: Path = REPO_DIR, allow_dirty: bool = False) -> str:
 
 
 def make_run_id(cfg: ExperimentConfig, debug: bool, now: datetime) -> str:
+    head = cfg.head.name
+    if cfg.head.size != "default":
+        head += f"_{cfg.head.size}"
     parts = [
         cfg.name,
         cfg.encoder,
         cfg.size,
-        cfg.head.name,
+        head,
         cfg.train_variant,
         f"s{cfg.seed}",
     ]

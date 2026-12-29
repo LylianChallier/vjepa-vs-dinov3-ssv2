@@ -5,7 +5,8 @@ task: classification # classification | order
 encoder: dinov3 # dinov3 | dinov3_cls | vjepa_img | vjepa
 size: vitb # vitb | vitl
 head:
-  name: mean
+  name: mean # mean | halves | concat | mlp | conv1d | gru | attn_pos | attn_nopos | attentive
+  size: default # small (0,1 M) | medium (0,45 M) | large (2 M) ; default pour les têtes linéaires
 fit: inner # inner : split interne du train ; full : tout le train, évaluation sur la val
 train_variant: orig
 eval_variants: [orig, reverse, shuffle, stride]

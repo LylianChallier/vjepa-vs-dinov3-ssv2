@@ -3,7 +3,9 @@ import torch
 
 from src.encoders import ENCODERS
 from src.heads import (
+    BUDGETS,
     HEADS,
+    LINEAR_HEADS,
     FixedLengthError,
     build_head,
     count_params,
@@ -11,7 +13,9 @@ from src.heads import (
 )
 
 DIM, CLASSES = 32, 10
-ORDER_FREE = ("mean", "attn_nopos")
+ORDER_FREE = ("mean", "attn_nopos", "attentive")
+FIXED_LENGTH = ("concat", "mlp")
+EXTENSION_1 = ("mlp", "conv1d", "attn_pos", "attn_nopos", "attentive")
 TIMES = ENCODERS["dinov3"].times("orig")
 
 # (tête, T) -> paramètres pour D = 768 et D = 1024, 174 classes : tableau de plan.md, étape 4.
@@ -20,10 +24,13 @@ EXPECTED_PARAMS = {
     ("halves", 16): (267_438, 356_526),
     ("concat", 16): (2_138_286, 2_850_990),
     ("concat", 8): (1_069_230, 1_425_582),
+    ("mlp", 16): (995_014, 1_066_694),
+    ("mlp", 8): (605_254, 676_934),
     ("conv1d", 16): (1_035_270, 1_123_334),
     ("gru", 16): (1_032_558, 1_266_030),
     ("attn_nopos", 16): (1_032_110, 1_097_646),
     ("attn_pos", 16): (1_032_110, 1_097_646),
+    ("attentive", 16): (1_032_110, 1_097_646),
 }
 
 
@@ -64,13 +71,13 @@ def test_order_sensitivity(name: str) -> None:
 @pytest.mark.parametrize("encoder", ["dinov3", "vjepa"])
 @torch.no_grad()
 def test_stride_input(name: str, encoder: str) -> None:
-    """T est divisé par 2 : seule concat, qui a un poids par position, doit refuser."""
+    """T est divisé par 2 : concat et mlp, qui ont un poids par position, doivent refuser."""
     spec = ENCODERS[encoder]
     head = _head(name, tokens=len(spec.times("orig")))
     times = spec.times("stride")
     x = torch.randn(2, len(times), DIM)
-    if name == "concat":
-        with pytest.raises(FixedLengthError, match="concat"):
+    if name in FIXED_LENGTH:
+        with pytest.raises(FixedLengthError, match=name):
             head(x, times)
     else:
         assert head(x, times).shape == (2, CLASSES)
@@ -94,6 +101,30 @@ def test_encoding_depends_on_time_not_index() -> None:
 
 def test_build_head_errors_and_overrides() -> None:
     with pytest.raises(ValueError, match="inconnue"):
-        build_head("mlp", DIM, 16, CLASSES)
+        build_head("lstm", DIM, 16, CLASSES)
     small = build_head("gru", DIM, 16, CLASSES, hidden=8)
     assert count_params(small) < count_params(build_head("gru", DIM, 16, CLASSES))
+
+
+@pytest.mark.parametrize("name", EXTENSION_1)
+@pytest.mark.parametrize(("dim", "tokens"), [(768, 16), (768, 8), (1024, 16)])
+def test_sizes_match_their_budget(name: str, dim: int, tokens: int) -> None:
+    """DINOv3 (T = 16) et V-JEPA (T = 8) reçoivent des têtes de même capacité."""
+    for size, budget in BUDGETS.items():
+        count = count_params(build_head(name, dim, tokens, 174, size=size))
+        assert abs(count - budget) < 0.1 * budget
+
+
+def test_position_is_the_only_difference_between_transformers() -> None:
+    for size in BUDGETS:
+        with_pos, without = (
+            build_head(name, 768, 16, 174, size=size)
+            for name in ("attn_pos", "attn_nopos")
+        )
+        assert count_params(with_pos) == count_params(without)
+
+
+@pytest.mark.parametrize("name", LINEAR_HEADS)
+def test_linear_heads_have_no_size(name: str) -> None:
+    with pytest.raises(ValueError, match="linéaire"):
+        build_head(name, DIM, 16, CLASSES, size="small")
